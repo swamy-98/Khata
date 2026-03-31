@@ -10,40 +10,51 @@ import com.probe_control.probe.model.Position;
 import com.probe_control.probe.model.Probe;
 import com.probe_control.probe.util.Grid;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import java.util.*;
 
 @Service
 public class ProbeService {
 
     public CommandResponse execute(CommandRequest request) {
-
+        
         if (request.getCommands() == null || request.getCommands().isEmpty()) {
             throw new InvalidCommandException("Commands cannot be empty");
         }
 
+       
+        if (request.getDirection() == null) {
+            throw new InvalidCommandException("Direction cannot be null");
+        }
+
+        Direction direction;
+        try {
+            direction = Direction.valueOf(request.getDirection().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidCommandException("Invalid direction: " + request.getDirection());
+        }
+
+        
         Probe probe = new Probe(
                 new Position(request.getX(), request.getY()),
-                Direction.valueOf(request.getDirection().toUpperCase())
+                direction
         );
 
+        
         Grid grid = new Grid(
                 request.getGridWidth(),
                 request.getGridHeight(),
                 request.getObstacles()
         );
 
-        // ✅ Use LinkedHashSet (maintains order + removes duplicates)
+        
         Set<Position> visitedSet = new LinkedHashSet<>();
 
-        // Add initial position
         visitedSet.add(new Position(
                 probe.getPosition().getX(),
                 probe.getPosition().getY()
         ));
 
+        
         for (char command : request.getCommands().toCharArray()) {
 
             Position old = new Position(
@@ -59,22 +70,23 @@ public class ProbeService {
                 default -> throw new InvalidCommandException("Invalid command: " + command);
             }
 
-            // ❌ If invalid move → rollback
+            
             if (!grid.isValid(probe.getPosition()) || grid.isObstacle(probe.getPosition())) {
-                probe = new Probe(old, probe.getDirection());
+                probe = new Probe(old, probe.getDirection()); 
                 continue;
             }
 
-            // ✅ Add position (duplicates automatically ignored)
+          
             visitedSet.add(new Position(
                     probe.getPosition().getX(),
                     probe.getPosition().getY()
             ));
         }
 
-        // Convert Set → List for response
+      
         List<Position> visitedList = new ArrayList<>(visitedSet);
 
+        
         CommandResponse response = new CommandResponse();
         response.setFinalX(probe.getPosition().getX());
         response.setFinalY(probe.getPosition().getY());

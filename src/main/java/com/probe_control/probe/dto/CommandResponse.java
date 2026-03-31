@@ -34,5 +34,5 @@ public class CommandResponse {
 		this.visited = visited;
 	}
 
-    // getters & setters
+    
 }
